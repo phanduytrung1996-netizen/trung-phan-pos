@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trung Phan POS v1.0.0 — Phần Mềm Bán Hàng Lẻ & Sỉ, Công Nợ (Miễn Phí)</title>
+  <meta property="og:title" content="Trung Phan POS v1.0.0 — Phần Mềm Bán Hàng Từ Nhỏ Đến Lớn (Miễn Phí)" />
+  <meta property="og:description" content="Bán lẻ & bán sỉ 1 chạm · Tự trừ tồn kho · Sổ công nợ đại lý · Xuất hóa đơn Word & Excel · Sao lưu JSON · Mã nguồn mở MIT." />
+  <meta property="og:image" content="https://trungphanshop.phanduytrung1996.workers.dev/avatar.jpg" />
+  <style>
+    :root {
+      --bg: #FFF9F5;
+      --surface: #FFFFFF;
+      --sidebar: #2A140A;
+      --sidebar-hover: rgba(255,255,255,0.09);
+      --brand: #C2410C;
+      --brand-dark: #9A3412;
+      --brand-soft: #FFEDD5;
+      --text: #27150C;
+      --muted: #715648;
+      --border: #F2D6C3;
+      --green: #15803D;
+      --green-soft: #DCFCE7;
+      --amber: #B45309;
+      --amber-soft: #FEF3C7;
+      --red: #B91C1C;
+      --red-soft: #FEE2E2;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px;
+      background: var(--sidebar);
+      color: #FFF7ED;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand-box {
+      display: flex; align-items: center; gap: 11px;
+      padding: 6px 8px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .brand-box img {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 2px solid #FB923C; object-fit: cover;
+    }
+    .brand-box h1 { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-box p { font-size: 11px; color: #FDBA74; }
+    .ver-pill {
+      display: inline-block; background: rgba(251,146,60,0.2);
+      color: #FED7AA; font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px; margin: 2px 6px 6px;
+    }
+    .nav { display: flex; flex-direction: column; gap: 5px; }
+    .nav button {
+      border: none; background: transparent; color: #FDE8D8;
+      text-align: left; padding: 10px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 9px;
+      transition: background 0.15s ease;
+    }
+    .nav button:hover { background: var(--sidebar-hover); }
+    .nav button.active { background: var(--brand); color: #FFFFFF; font-weight: 700; }
+    .sidebar-foot {
+      margin-top: auto; padding: 12px 10px; border-radius: 10px;
+      background: rgba(255,255,255,0.06); font-size: 11.5px; color: #FDBA74; line-height: 1.5;
+    }
+    .sidebar-foot a { color: #FED7AA; text-decoration: none; font-weight: 700; display: inline-block; margin-top: 6px; }
+
+    /* Main */
+    .main { flex: 1; padding: 20px 24px 72px; max-width: 1220px; width: 100%; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .topbar h2 { font-size: 20px; font-weight: 800; color: var(--text); }
+    .topbar p { font-size: 12.5px; color: var(--muted); }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .notice-banner {
+      background: var(--brand-soft); border: 1px solid #FDBA74; color: #7C2D12;
+      padding: 10px 14px; border-radius: 12px; font-size: 12.5px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-val { font-size: 23px; font-weight: 800; margin: 5px 0 3px; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .card-head h3 { font-size: 15px; font-weight: 800; }
+
+    .btn {
+      border: none; border-radius: 9px; padding: 9px 14px;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: filter 0.15s ease;
+    }
+    .btn:hover { filter: brightness(0.95); }
+    .btn-primary { background: var(--brand); color: #FFFFFF; }
+    .btn-soft { background: var(--brand-soft); color: var(--brand-dark); border: 1px solid #FDBA74; }
+    .btn-green { background: var(--green); color: #FFFFFF; }
+    .btn-amber { background: #D97706; color: #FFFFFF; }
+    .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid #FCA5A5; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    input, select, textarea {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; color: var(--text); background: #FFFFFF; outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus { border-color: var(--brand); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: #2A140A; color: #FFF7ED; text-align: left;
+      padding: 9px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: #FFF7ED; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+    .b-brand { background: var(--brand-soft); color: var(--brand-dark); }
+
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; }
+    .bar-name { width: 170px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; height: 10px; background: #FDE8D8; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--brand); border-radius: 999px; }
+    .bar-val { width: 105px; text-align: right; font-weight: 700; font-size: 12px; }
+
+    /* POS Split Grid */
+    .pos-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+    .prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+    .prod-card {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 11px;
+      background: #FFFDFB; cursor: pointer; transition: all 0.14s ease;
+    }
+    .prod-card:hover { border-color: var(--brand); transform: translateY(-1px); background: #FFF7ED; }
+    .prod-code { font-size: 11px; font-weight: 800; color: var(--brand); }
+    .prod-name { font-size: 13px; font-weight: 700; margin: 3px 0 6px; min-height: 34px; }
+    .prod-price { font-size: 14.5px; font-weight: 800; color: var(--text); }
+    .prod-stock { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    .mode-switch {
+      display: inline-flex; background: #FDE8D8; padding: 3px; border-radius: 10px; gap: 4px;
+    }
+    .mode-switch button {
+      border: none; background: transparent; padding: 6px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 800; color: var(--brand-dark); cursor: pointer;
+    }
+    .mode-switch button.active { background: var(--brand); color: #FFFFFF; }
+
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--sidebar); padding: 6px; gap: 4px; z-index: 40;
+      overflow-x: auto;
+    }
+    .mobile-nav button {
+      border: none; background: transparent; color: #FDE8D8;
+      padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .mobile-nav button.active { background: var(--brand); color: #FFFFFF; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #15803D; color: #FFFFFF;
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transform: translateY(8px); transition: all 0.2s ease; z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .main { padding: 14px 12px 76px; }
+      .pos-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand-box">
+        <img src="./avatar.jpg" alt="Trung Phan AI" onerror="this.style.display='none'" />
+        <div>
+          <h1>TRUNG PHAN POS</h1>
+          <p>Bán Hàng Lẻ &amp; Sỉ · Công Nợ</p>
+        </div>
+      </div>
+      <div class="ver-pill">v1.0.0 · Bản Cộng Đồng Miễn Phí</div>
+      <nav class="nav" id="sideNav">
+        <button class="active" data-tab="dashboard">📊 Tổng Quan Bán Hàng</button>
+        <button data-tab="pos">🛒 Bán Hàng (Lẻ / Sỉ)</button>
+        <button data-tab="products">📦 Sản Phẩm &amp; Giá Sỉ/Lẻ</button>
+        <button data-tab="debts">💳 Công Nợ &amp; Thu Nợ</button>
+        <button data-tab="orders">📑 Lịch Sử Đơn &amp; Xuất File</button>
+        <button data-tab="settings">⚙️ Sao Lưu &amp; Cài Đặt</button>
+      </nav>
+      <div class="sidebar-foot">
+        🔒 Dữ liệu lưu tại máy bạn (<code>localStorage</code>), hỗ trợ cài Cloudflare D1 riêng 0đ/tháng.<br/>
+        <a href="./">← Về Trang Chủ Trạm AI</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 id="storeHeader">Cửa Hàng &amp; Đại Lý Mẫu (Trạm AI Bình Dân)</h2>
+          <p>Bán lẻ 1 chạm · Chuyển giá Sỉ cho đại lý · Tự trừ tồn kho · Theo dõi công nợ · In hóa đơn Word</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn btn-soft" onclick="loadSample(true)">🎲 Nạp Dữ Liệu Mẫu</button>
+          <button class="btn btn-primary" onclick="copyDailyZalo()">📋 Copy Báo Cáo Zalo</button>
+        </div>
+      </div>
+
+      <div class="notice-banner">
+        <span>🛡️ <b>Trung Phan POS v1.0.0 (Mã nguồn mở MIT):</b> Phù hợp từ tiệm tạp hóa nhỏ đến đại lý phân phối sỉ/lẻ. Số liệu sẵn là dữ liệu mẫu giả lập — bấm <b>Sao lưu JSON</b> định kỳ để giữ an toàn.</span>
+        <button class="btn btn-sm btn-soft" onclick="switchTab('settings')">💾 Sao lưu JSON</button>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section class="pane active" id="pane-dashboard">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <h3>📈 Top Doanh Thu Theo Mặt Hàng</h3>
+              <span class="badge b-brand" id="dashDate"></span>
+            </div>
+            <div id="revBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>🔔 Cảnh Báo Tồn Kho &amp; Công Nợ</h3>
+              <span class="badge b-amber">Tự động đối chiếu</span>
+            </div>
+            <div id="dashAlerts" style="display:flex; flex-direction:column; gap:10px; font-size:13px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: POS CHECKOUT -->
+      <section class="pane" id="pane-pos">
+        <div class="pos-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>🛍️ Chọn Nhanh Sản Phẩm</h3>
+              <div class="mode-switch">
+                <button id="modeRetail" class="active" onclick="setPriceMode('retail')">Bán Lẻ</button>
+                <button id="modeWholesale" onclick="setPriceMode('wholesale')">Bán Sỉ / Đại Lý</button>
+              </div>
+            </div>
+            <input id="posSearch" placeholder="🔍 Tìm mã hoặc tên sản phẩm..." oninput="renderPosCatalog()" style="width:100%; margin-bottom:12px;" />
+            <div class="prod-grid" id="posCatalog"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🧾 Giỏ Hàng &amp; Thanh Toán</h3>
+              <span class="badge b-brand" id="posModeLabel">Đang tính: GIÁ LẺ</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+              <label class="field">Khách hàng / Đại lý<input id="posCustomer" value="Khách lẻ" placeholder="VD: Đại lý Minh Quân" /></label>
+              <label class="field">Hình thức thanh toán
+                <select id="posPayType">
+                  <option value="CASH">💵 Tiền mặt</option>
+                  <option value="BANK">🏦 Chuyển khoản</option>
+                  <option value="DEBT">💳 Ghi công nợ</option>
+                </select>
+              </label>
+            </div>
+            <div class="table-wrap" style="margin-bottom:12px;">
+              <table>
+                <thead><tr><th>Sản phẩm</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th></th></tr></thead>
+                <tbody id="cartTbody"></tbody>
+              </table>
+            </div>
+            <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+              <label class="field">Chiết khấu / Giảm giá (VNĐ)<input id="posDiscount" type="number" step="5000" value="0" oninput="renderCart()" /></label>
+              <label class="field">Ghi chú đơn<input id="posNote" placeholder="VD: Giao chiều nay" /></label>
+            </div>
+            <div style="background:#FFF7ED; border:1px solid #FDBA74; border-radius:10px; padding:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px; font-weight:700; color:var(--muted);">TỔNG THANH TOÁN:</span>
+              <span id="cartGrandTotal" style="font-size:21px; font-weight:900; color:var(--brand);">0 đ</span>
+            </div>
+            <div class="top-actions">
+              <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="checkoutOrder()">✅ Chốt Đơn &amp; Trừ Kho</button>
+              <button class="btn btn-soft" onclick="clearCart()">🗑️ Làm Trống</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PRODUCTS -->
+      <section class="pane" id="pane-products">
+        <div class="card">
+          <div class="card-head"><h3>➕ Thêm Sản Phẩm Mới (Hỗ Trợ Cả Giá Vốn, Giá Lẻ &amp; Giá Sỉ)</h3></div>
+          <div class="form-grid">
+            <label class="field">Mã SP<input id="pCode" placeholder="VD: SP007" /></label>
+            <label class="field">Tên sản phẩm<input id="pName" placeholder="VD: Dầu ăn chai 1L" /></label>
+            <label class="field">ĐVT<input id="pUnit" value="chai" /></label>
+            <label class="field">Giá vốn (VNĐ)<input id="pCost" type="number" step="1000" value="35000" /></label>
+            <label class="field">Giá bán lẻ (VNĐ)<input id="pRetail" type="number" step="1000" value="48000" /></label>
+            <label class="field">Giá bán sỉ (VNĐ)<input id="pWholesale" type="number" step="1000" value="42000" /></label>
+            <label class="field">Tồn kho hiện tại<input id="pStock" type="number" value="30" /></label>
+            <label class="field">Cảnh báo tối thiểu<input id="pMin" type="number" value="10" /></label>
+          </div>
+          <button class="btn btn-primary" onclick="addProduct()">➕ Lưu Sản Phẩm</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>📦 Danh Mục Hàng Hóa (<span id="prodCount">0</span> mặt hàng)</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã</th><th>Tên sản phẩm</th><th>ĐVT</th>
+                  <th class="num">Giá vốn</th><th class="num">Giá lẻ</th><th class="num">Giá sỉ</th>
+                  <th class="num">Tồn kho</th><th>Trạng thái</th><th>Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="prodTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DEBTS -->
+      <section class="pane" id="pane-debts">
+        <div class="card">
+          <div class="card-head">
+            <h3>💳 Sổ Công Nợ Khách Hàng &amp; Đại Lý (<span id="totalDebtBadge">0 đ</span>)</h3>
+            <button class="btn btn-amber" onclick="exportDebtWord()">📄 Xuất Bảng Đối Chiếu Công Nợ (.doc)</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Khách hàng / Đại lý</th><th>SĐT / Ghi chú</th>
+                  <th class="num">Tổng mua nợ</th><th class="num">Đã trả</th>
+                  <th class="num">Còn nợ</th><th>Thu nợ nhanh</th>
+                </tr>
+              </thead>
+              <tbody id="debtTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ORDERS & EXPORT -->
+      <section class="pane" id="pane-orders">
+        <div class="card">
+          <div class="card-head">
+            <h3>📑 Lịch Sử Đơn Hàng (<span id="orderCount">0</span> đơn)</h3>
+            <div class="top-actions">
+              <button class="btn btn-soft" onclick="exportOrdersCsv()">⬇️ Xuất Đơn Hàng (.csv)</button>
+              <button class="btn btn-soft" onclick="exportProductsCsv()">⬇️ Xuất Tồn Kho (.csv)</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày</th><th>Mã đơn</th><th>Khách hàng</th><th>Chế độ</th>
+                  <th>Thanh toán</th><th class="num">Tổng tiền</th><th class="num">Lãi gộp</th><th>Hóa đơn</th>
+                </tr>
+              </thead>
+              <tbody id="orderTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SETTINGS -->
+      <section class="pane" id="pane-settings">
+        <div class="card">
+          <div class="card-head"><h3>⚙️ Tên Cửa Hàng &amp; Sao Lưu Dữ Liệu (.json)</h3></div>
+          <div class="form-grid" style="grid-template-columns:2fr 1fr;">
+            <label class="field">Tên cửa hàng / đại lý<input id="setStoreName" /></label>
+            <label class="field">Số điện thoại in trên hóa đơn<input id="setStorePhone" /></label>
+          </div>
+          <div class="top-actions">
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Lưu Cài Đặt</button>
+            <button class="btn btn-green" onclick="downloadBackup()">⬇️ Tải File Sao Lưu (.json)</button>
+            <label class="btn btn-soft" style="cursor:pointer;">⬆️ Khôi Phục (.json)<input type="file" accept=".json" style="display:none;" onchange="restoreBackup(event)" /></label>
+            <button class="btn btn-danger" onclick="clearAll()">🗑️ Xóa Trắng Nhập Mới</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="mobile-nav" id="mobileNav">
+    <button class="active" data-tab="dashboard">📊 Tổng Quan</button>
+    <button data-tab="pos">🛒 Bán Hàng</button>
+    <button data-tab="products">📦 Hàng Hóa</button>
+    <button data-tab="debts">💳 Công Nợ</button>
+    <button data-tab="orders">📑 Đơn Hàng</button>
+    <button data-tab="settings">⚙️ Sao Lưu</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORE_KEY = "trungphan_pos_sales_v1";
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    const DEFAULT_STATE = () => ({
+      settings: { storeName: "Cửa Hàng & Đại Lý Mẫu (Trạm AI Bình Dân)", phone: "0900 123 456" },
+      products: [
+        { code: "SP001", name: "Gạo thơm ST25 túi 5kg", unit: "túi", cost: 135000, retail: 175000, wholesale: 158000, stock: 28, min: 10 },
+        { code: "SP002", name: "Nước mắm cốt chai 500ml", unit: "chai", cost: 42000, retail: 58000, wholesale: 51000, stock: 45, min: 15 },
+        { code: "SP003", name: "Thùng mì gói 30 gói", unit: "thùng", cost: 112000, retail: 135000, wholesale: 124000, stock: 7, min: 10 },
+        { code: "SP004", name: "Cà phê rang xay gói 500g", unit: "gói", cost: 85000, retail: 120000, wholesale: 105000, stock: 22, min: 8 },
+        { code: "SP005", name: "Sữa tươi lốc 4 hộp", unit: "lốc", cost: 26000, retail: 34000, wholesale: 30000, stock: 64, min: 20 },
+        { code: "SP006", name: "Nước giặt can 3.6L", unit: "can", cost: 98000, retail: 135000, wholesale: 118000, stock: 12, min: 8 }
+      ],
+      orders: [
+        {
+          id: "DH-2612-01", date: todayStr, customer: "Chị Lan (Khách lẻ)", mode: "retail", payType: "CASH", discount: 0, note: "Mua tại quầy",
+          items: [{ code: "SP001", name: "Gạo thơm ST25 túi 5kg", qty: 2, price: 175000, cost: 135000 }, { code: "SP002", name: "Nước mắm cốt chai 500ml", qty: 2, price: 58000, cost: 42000 }],
+          total: 466000, profit: 112000
+        },
+        {
+          id: "DH-2612-02", date: todayStr, customer: "Đại lý Minh Quân", mode: "wholesale", payType: "DEBT", discount: 50000, note: "Giao sỉ đầu tuần",
+          items: [{ code: "SP003", name: "Thùng mì gói 30 gói", qty: 10, price: 124000, cost: 112000 }, { code: "SP004", name: "Cà phê rang xay gói 500g", qty: 8, price: 105000, cost: 85000 }],
+          total: 2030000, profit: 230000
+        },
+        {
+          id: "DH-2612-03", date: todayStr, customer: "Tiệm tạp hóa Cô Ba", mode: "wholesale", payType: "BANK", discount: 0, note: "Đã CK VietQR",
+          items: [{ code: "SP005", name: "Sữa tươi lốc 4 hộp", qty: 20, price: 30000, cost: 26000 }, { code: "SP006", name: "Nước giặt can 3.6L", qty: 6, price: 118000, cost: 98000 }],
+          total: 1308000, profit: 200000
+        }
+      ],
+      debts: [
+        { id: "d1", customer: "Đại lý Minh Quân", note: "Chốt công nợ thứ 6 hằng tuần", totalDebt: 2030000, paid: 500000 },
+        { id: "d2", customer: "Quán ăn Gia Đình", note: "Lấy gạo & gia vị định kỳ", totalDebt: 1450000, paid: 600000 }
+      ]
+    });
+
+    let state = null;
+    let priceMode = "retail";
+    let cart = [];
+
+    function loadState() {
+      try { const raw = localStorage.getItem(STORE_KEY); if (raw) { state = JSON.parse(raw); return; } } catch {}
+      state = DEFAULT_STATE(); saveState();
+    }
+    function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    function fmtVnd(n) { return Math.round(n || 0).toLocaleString("vi-VN") + " đ"; }
+    function showToast(msg) {
+      const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("pane-" + tab).classList.add("active");
+      document.querySelectorAll("#sideNav button, #mobileNav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      renderAll();
+    }
+    document.querySelectorAll("#sideNav button, #mobileNav button").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    function setPriceMode(m) {
+      priceMode = m;
+      document.getElementById("modeRetail").classList.toggle("active", m === "retail");
+      document.getElementById("modeWholesale").classList.toggle("active", m === "wholesale");
+      document.getElementById("posModeLabel").textContent = m === "retail" ? "Đang tính: GIÁ LẺ" : "Đang tính: GIÁ SỈ / ĐẠI LÝ";
+      cart = cart.map(c => {
+        const p = state.products.find(x => x.code === c.code);
+        return p ? { ...c, price: m === "retail" ? p.retail : p.wholesale } : c;
+      });
+      renderPosCatalog();
+      renderCart();
+    }
+
+    function addToCart(code) {
+      const p = state.products.find(x => x.code === code);
+      if (!p) return;
+      const price = priceMode === "retail" ? p.retail : p.wholesale;
+      const ex = cart.find(c => c.code === code);
+      if (ex) ex.qty += 1;
+      else cart.push({ code: p.code, name: p.name, qty: 1, price, cost: p.cost });
+      renderCart();
+    }
+
+    function updateCartQty(idx, delta) {
+      cart[idx].qty = Math.max(1, (cart[idx].qty || 1) + delta);
+      renderCart();
+    }
+
+    function removeCartItem(idx) {
+      cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function clearCart() { cart = []; document.getElementById("posDiscount").value = 0; renderCart(); }
+
+    function renderPosCatalog() {
+      const q = (document.getElementById("posSearch").value || "").toLowerCase();
+      const list = state.products.filter(p => p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q));
+      document.getElementById("posCatalog").innerHTML = list.map(p => {
+        const pr = priceMode === "retail" ? p.retail : p.wholesale;
+        const low = p.stock <= p.min;
+        return `<div class="prod-card" onclick="addToCart('${p.code}')">
+          <div class="prod-code">${p.code} · ${p.unit}</div>
+          <div class="prod-name">${p.name}</div>
+          <div class="prod-price">${fmtVnd(pr)}</div>
+          <div class="prod-stock" style="color:${low ? 'var(--red)' : 'var(--muted)'};">Tồn: <b>${p.stock}</b> ${low ? '⚠️ Sắp hết' : ''}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById("cartTbody");
+      if (!cart.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:18px;">Bấm vào sản phẩm bên trái để thêm vào giỏ hàng</td></tr>`;
+        document.getElementById("cartGrandTotal").textContent = "0 đ";
+        return;
+      }
+      let sub = 0;
+      tbody.innerHTML = cart.map((c, i) => {
+        const line = c.qty * c.price;
+        sub += line;
+        return `<tr>
+          <td><b>${c.name}</b></td>
+          <td class="num" style="white-space:nowrap;">
+            <button class="btn btn-sm btn-soft" onclick="updateCartQty(${i},-1)">−</button>
+            <b style="margin:0 6px;">${c.qty}</b>
+            <button class="btn btn-sm btn-soft" onclick="updateCartQty(${i},1)">+</button>
+          </td>
+          <td class="num">${fmtVnd(c.price)}</td>
+          <td class="num"><b>${fmtVnd(line)}</b></td>
+          <td><button class="btn btn-sm btn-danger" onclick="removeCartItem(${i})">×</button></td>
+        </tr>`;
+      }).join("");
+      const disc = Number(document.getElementById("posDiscount").value || 0);
+      document.getElementById("cartGrandTotal").textContent = fmtVnd(Math.max(0, sub - disc));
+    }
+
+    function checkoutOrder() {
+      if (!cart.length) return showToast("Chưa có sản phẩm trong giỏ!");
+      const customer = document.getElementById("posCustomer").value.trim() || "Khách lẻ";
+      const payType = document.getElementById("posPayType").value;
+      const discount = Number(document.getElementById("posDiscount").value || 0);
+      const note = document.getElementById("posNote").value.trim();
+      const sub = cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const costTotal = cart.reduce((s, c) => s + c.qty * c.cost, 0);
+      const total = Math.max(0, sub - discount);
+      const profit = total - costTotal;
+
+      // Deduct stock
+      cart.forEach(c => {
+        const p = state.products.find(x => x.code === c.code);
+        if (p) p.stock = Math.max(0, Number(p.stock) - c.qty);
+      });
+
+      const orderId = "DH-" + todayStr.slice(2, 7).replace("-", "") + "-" + String(state.orders.length + 1).padStart(2, "0");
+      state.orders.unshift({ id: orderId, date: todayStr, customer, mode: priceMode, payType, discount, note, items: [...cart], total, profit });
+
+      if (payType === "DEBT") {
+        const exDebt = state.debts.find(d => d.customer.toLowerCase() === customer.toLowerCase());
+        if (exDebt) exDebt.totalDebt += total;
+        else state.debts.unshift({ id: "d" + Date.now(), customer, note: note || "Phát sinh từ đơn " + orderId, totalDebt: total, paid: 0 });
+      }
+
+      saveState();
+      clearCart();
+      renderAll();
+      showToast("✅ Đã chốt đơn " + orderId + " (" + fmtVnd(total) + ")!");
+    }
+
+    function addProduct() {
+      const code = document.getElementById("pCode").value.trim().toUpperCase();
+      const name = document.getElementById("pName").value.trim();
+      if (!code || !name) return showToast("Vui lòng nhập Mã SP và Tên sản phẩm!");
+      if (state.products.some(p => p.code === code)) return showToast("Mã SP đã tồn tại!");
+      state.products.push({
+        code, name,
+        unit: document.getElementById("pUnit").value.trim() || "cái",
+        cost: Number(document.getElementById("pCost").value || 0),
+        retail: Number(document.getElementById("pRetail").value || 0),
+        wholesale: Number(document.getElementById("pWholesale").value || 0),
+        stock: Number(document.getElementById("pStock").value || 0),
+        min: Number(document.getElementById("pMin").value || 5)
+      });
+      saveState(); renderAll(); showToast("➕ Đã thêm sản phẩm " + code);
+    }
+
+    function delProduct(code) {
+      state.products = state.products.filter(p => p.code !== code);
+      saveState(); renderAll(); showToast("Đã xóa " + code);
+    }
+
+    function payDebt(id) {
+      const d = state.debts.find(x => x.id === id);
+      if (!d) return;
+      const remain = d.totalDebt - d.paid;
+      const val = prompt(`Thu nợ khách "${d.customer}" (Còn nợ: ${fmtVnd(remain)}). Nhập số tiền thu (VNĐ):`, remain);
+      if (val === null) return;
+      const amt = Number(val);
+      if (!amt || amt <= 0) return;
+      d.paid = Math.min(d.totalDebt, d.paid + amt);
+      saveState(); renderAll(); showToast("💵 Đã ghi nhận thu " + fmtVnd(amt));
+    }
+
+    function renderDashboard() {
+      document.getElementById("storeHeader").textContent = state.settings.storeName;
+      document.getElementById("dashDate").textContent = "Cập nhật " + todayStr;
+
+      const totalRev = state.orders.reduce((s, o) => s + o.total, 0);
+      const totalProfit = state.orders.reduce((s, o) => s + o.profit, 0);
+      const totalDebt = state.debts.reduce((s, d) => s + Math.max(0, d.totalDebt - d.paid), 0);
+      const lowStock = state.products.filter(p => p.stock <= p.min);
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi"><div class="kpi-label">Tổng Doanh Thu</div><div class="kpi-val" style="color:var(--brand);">${fmtVnd(totalRev)}</div><div class="kpi-sub">${state.orders.length} đơn đã chốt</div></div>
+        <div class="kpi"><div class="kpi-label">Lãi Gộp Ước Tính</div><div class="kpi-val" style="color:var(--green);">${fmtVnd(totalProfit)}</div><div class="kpi-sub">Tự trừ giá vốn theo từng món</div></div>
+        <div class="kpi"><div class="kpi-label">Công Nợ Phải Thu</div><div class="kpi-val" style="color:${totalDebt ? 'var(--amber)' : 'var(--green)'};">${fmtVnd(totalDebt)}</div><div class="kpi-sub">${state.debts.filter(d => d.totalDebt > d.paid).length} khách đang còn dư nợ</div></div>
+        <div class="kpi"><div class="kpi-label">Hàng Sắp Hết Tồn</div><div class="kpi-val" style="color:${lowStock.length ? 'var(--red)' : 'var(--green)'};">${lowStock.length} mã</div><div class="kpi-sub">Tổng danh mục: ${state.products.length} sản phẩm</div></div>
+      `;
+
+      const revByProd = {};
+      state.orders.forEach(o => o.items.forEach(it => { revByProd[it.name] = (revByProd[it.name] || 0) + it.qty * it.price; }));
+      const sorted = Object.entries(revByProd).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const maxVal = sorted[0]?.[1] || 1;
+      document.getElementById("revBars").innerHTML = sorted.map(([name, val]) => `
+        <div class="bar-row">
+          <div class="bar-name" title="${name}">${name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((val / maxVal) * 100)}%"></div></div>
+          <div class="bar-val">${fmtVnd(val)}</div>
+        </div>
+      `).join("") || `<p style="color:var(--muted); font-size:13px;">Chưa có đơn hàng nào.</p>`;
+
+      const alerts = [];
+      lowStock.forEach(p => alerts.push(`<div style="background:var(--red-soft); color:var(--red); padding:10px 12px; border-radius:10px;">⚠️ <b>${p.code} (${p.name})</b> chỉ còn <b>${p.stock} ${p.unit}</b> (định mức tối thiểu ${p.min}).</div>`));
+      state.debts.filter(d => d.totalDebt > d.paid).forEach(d => alerts.push(`<div style="background:var(--amber-soft); color:var(--amber); padding:10px 12px; border-radius:10px;">💳 <b>${d.customer}</b> đang còn nợ <b>${fmtVnd(d.totalDebt - d.paid)}</b> (${d.note}).</div>`));
+      if (!alerts.length) alerts.push(`<div style="background:var(--green-soft); color:var(--green); padding:10px 12px; border-radius:10px;">✅ Tồn kho ổn định, không có công nợ quá hạn.</div>`);
+      document.getElementById("dashAlerts").innerHTML = alerts.join("");
+    }
+
+    function renderProducts() {
+      document.getElementById("prodCount").textContent = state.products.length;
+      document.getElementById("prodTbody").innerHTML = state.products.map(p => {
+        const low = p.stock <= p.min;
+        return `<tr>
+          <td><b>${p.code}</b></td><td>${p.name}</td><td>${p.unit}</td>
+          <td class="num">${fmtVnd(p.cost)}</td>
+          <td class="num"><b>${fmtVnd(p.retail)}</b></td>
+          <td class="num" style="color:var(--brand); font-weight:700;">${fmtVnd(p.wholesale)}</td>
+          <td class="num"><b>${p.stock}</b></td>
+          <td><span class="badge ${low ? 'b-red' : 'b-green'}">${low ? '⚠️ Sắp hết' : '✓ Ổn định'}</span></td>
+          <td><button class="btn btn-sm btn-danger" onclick="delProduct('${p.code}')">Xóa</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderDebts() {
+      const total = state.debts.reduce((s, d) => s + Math.max(0, d.totalDebt - d.paid), 0);
+      document.getElementById("totalDebtBadge").textContent = fmtVnd(total);
+      document.getElementById("debtTbody").innerHTML = state.debts.map(d => {
+        const rem = Math.max(0, d.totalDebt - d.paid);
+        return `<tr>
+          <td><b>${d.customer}</b></td><td>${d.note}</td>
+          <td class="num">${fmtVnd(d.totalDebt)}</td>
+          <td class="num" style="color:var(--green);">${fmtVnd(d.paid)}</td>
+          <td class="num" style="color:${rem ? 'var(--red)' : 'var(--green)'}; font-weight:800;">${fmtVnd(rem)}</td>
+          <td>${rem ? `<button class="btn btn-sm btn-green" onclick="payDebt('${d.id}')">💵 Thu Nợ</button>` : `<span class="badge b-green">✓ Đã tất toán</span>`}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderOrders() {
+      document.getElementById("orderCount").textContent = state.orders.length;
+      const payLabel = { CASH: "💵 Tiền mặt", BANK: "🏦 Chuyển khoản", DEBT: "💳 Công nợ" };
+      document.getElementById("orderTbody").innerHTML = state.orders.map(o => `<tr>
+        <td>${o.date}</td><td><b>${o.id}</b></td><td>${o.customer}</td>
+        <td><span class="badge ${o.mode === 'wholesale' ? 'b-brand' : 'b-green'}">${o.mode === 'wholesale' ? 'Bán sỉ' : 'Bán lẻ'}</span></td>
+        <td>${payLabel[o.payType] || o.payType}</td>
+        <td class="num"><b>${fmtVnd(o.total)}</b></td>
+        <td class="num" style="color:var(--green); font-weight:700;">+${fmtVnd(o.profit)}</td>
+        <td><button class="btn btn-sm btn-soft" onclick="exportInvoiceWord('${o.id}')">🖨️ In Word</button></td>
+      </tr>`).join("");
+    }
+
+    function exportInvoiceWord(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      const rows = o.items.map((it, idx) => `<tr><td style="text-align:center;">${idx + 1}</td><td>${it.name}</td><td style="text-align:right;">${it.qty}</td><td style="text-align:right;">${fmtVnd(it.price)}</td><td style="text-align:right;">${fmtVnd(it.qty * it.price)}</td></tr>`).join("");
+      const html = `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px;}</style></head><body>
+        <h2 style="text-align:center;margin:0;">HÓA ĐƠN BÁN HÀNG (${o.mode === 'wholesale' ? 'BÁN SỈ / ĐẠI LÝ' : 'BÁN LẺ'})</h2>
+        <p style="text-align:center;margin:4px 0 12px;"><b>${state.settings.storeName}</b> · SĐT: ${state.settings.phone}</p>
+        <p><b>Mã đơn:</b> ${o.id} &nbsp;|&nbsp; <b>Ngày:</b> ${o.date} &nbsp;|&nbsp; <b>Khách hàng:</b> ${o.customer}</p>
+        <table><thead><tr><th>STT</th><th>Tên hàng hóa</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
+        <p style="text-align:right;">Giảm giá: ${fmtVnd(o.discount)}<br/><b>TỔNG THANH TOÁN: ${fmtVnd(o.total)}</b></p>
+        <table style="border:none;margin-top:26px;"><tr><td style="border:none;text-align:center;"><b>Người mua hàng</b><br/>(Ký, ghi rõ họ tên)</td><td style="border:none;text-align:center;"><b>Người bán hàng</b><br/>(Ký, ghi rõ họ tên)</td></tr></table>
+      </body></html>`;
+      downloadBlob(html, `HOA_DON_${o.id}.doc`, "application/msword");
+    }
+
+    function exportDebtWord() {
+      const rows = state.debts.map((d, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${d.customer}</td><td>${d.note}</td><td style="text-align:right;">${fmtVnd(d.totalDebt)}</td><td style="text-align:right;">${fmtVnd(d.paid)}</td><td style="text-align:right;"><b>${fmtVnd(Math.max(0, d.totalDebt - d.paid))}</b></td></tr>`).join("");
+      const html = `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #333;padding:6px;}</style></head><body>
+        <h2 style="text-align:center;">BẢNG ĐỐI CHIẾU CÔNG NỢ KHÁCH HÀNG</h2>
+        <p style="text-align:center;">${state.settings.storeName} · Ngày lập: ${todayStr}</p>
+        <table><thead><tr><th>STT</th><th>Khách hàng / Đại lý</th><th>Ghi chú</th><th>Tổng nợ</th><th>Đã trả</th><th>Còn nợ</th></tr></thead><tbody>${rows}</tbody></table>
+      </body></html>`;
+      downloadBlob(html, `CONG_NO_${todayStr}.doc`, "application/msword");
+    }
+
+    function exportOrdersCsv() {
+      const lines = ["Ngay,MaDon,KhachHang,CheDo,ThanhToan,GiamGia,TongTien,LaiGop,GhiChu"];
+      state.orders.forEach(o => lines.push(`"${o.date}","${o.id}","${o.customer}","${o.mode}","${o.payType}",${o.discount},${o.total},${o.profit},"${o.note || ''}"`));
+      downloadBlob("\uFEFF" + lines.join("\n"), `DON_HANG_${todayStr}.csv`, "text/csv;charset=utf-8");
+    }
+
+    function exportProductsCsv() {
+      const lines = ["MaSP,TenSP,DVT,GiaVon,GiaLe,GiaSi,TonKho,DinhMucToiThieu"];
+      state.products.forEach(p => lines.push(`"${p.code}","${p.name}","${p.unit}",${p.cost},${p.retail},${p.wholesale},${p.stock},${p.min}`));
+      downloadBlob("\uFEFF" + lines.join("\n"), `TON_KHO_BAN_HANG_${todayStr}.csv`, "text/csv;charset=utf-8");
+    }
+
+    function copyDailyZalo() {
+      const rev = state.orders.reduce((s, o) => s + o.total, 0);
+      const prof = state.orders.reduce((s, o) => s + o.profit, 0);
+      const debt = state.debts.reduce((s, d) => s + Math.max(0, d.totalDebt - d.paid), 0);
+      const txt = `📊 BÁO CÁO BÁN HÀNG (${todayStr})\n🏪 ${state.settings.storeName}\n• Số đơn đã chốt: ${state.orders.length} đơn\n• Tổng doanh thu: ${fmtVnd(rev)}\n• Lãi gộp ước tính: ${fmtVnd(prof)}\n• Công nợ phải thu: ${fmtVnd(debt)}\n(Xuất từ Trung Phan POS v1.0.0)`;
+      navigator.clipboard.writeText(txt).then(() => showToast("📋 Đã copy báo cáo bán hàng gửi Zalo!"));
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = filename; a.click();
+    }
+
+    function saveSettings() {
+      state.settings.storeName = document.getElementById("setStoreName").value.trim() || state.settings.storeName;
+      state.settings.phone = document.getElementById("setStorePhone").value.trim();
+      saveState(); renderAll(); showToast("💾 Đã lưu cài đặt cửa hàng!");
+    }
+    function downloadBackup() { downloadBlob(JSON.stringify(state, null, 2), `trung-phan-pos-backup-${todayStr}.json`, "application/json"); }
+    function restoreBackup(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { state = JSON.parse(r.result); saveState(); renderAll(); showToast("✅ Đã khôi phục dữ liệu!"); } catch { showToast("❌ File JSON không hợp lệ!"); } };
+      r.readAsText(f);
+    }
+    function loadSample(notify) { state = DEFAULT_STATE(); saveState(); renderAll(); if (notify) showToast("🎲 Đã nạp dữ liệu bán hàng mẫu!"); }
+    function clearAll() {
+      if (!confirm("Xóa toàn bộ đơn hàng và công nợ mẫu để nhập mới?")) return;
+      state.orders = []; state.debts = []; saveState(); renderAll(); showToast("🗑️ Đã xóa trắng để nhập mới!");
+    }
+
+    function renderAll() {
+      document.getElementById("setStoreName").value = state.settings.storeName;
+      document.getElementById("setStorePhone").value = state.settings.phone || "";
+      renderDashboard(); renderPosCatalog(); renderCart(); renderProducts(); renderDebts(); renderOrders();
+    }
+
+    loadState(); renderAll();
+  </script>
+</body>
+</html>

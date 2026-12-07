@@ -1,0 +1,14 @@
+{
+  "name": "trung-phan-pos-ban-hang",
+  "version": "1.0.0",
+  "private": false,
+  "license": "MIT",
+  "description": "Phần mềm Bán hàng từ nhỏ đến lớn (Bán lẻ, Bán sỉ đại lý, Tự trừ tồn kho & Công nợ) miễn phí 100% — Trung Phan AI",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
